@@ -1759,8 +1759,10 @@ button.action-btn {
    A ticked character loses its furigana in every card, so the bank has to hide
    ruby without touching the furigana toggle: .hide-furigana already hides every
    rt, this only removes the ones the learner says they can read. */
+/* components.css forces `display: ruby-text !important` on every rt, so this
+   needs the same weight to win the cascade. */
 #flashJp ruby.known rt {
-  display: none;
+  display: none !important;
 }
 
 #flashKanjiChips {
