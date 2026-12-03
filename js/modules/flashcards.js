@@ -88,6 +88,182 @@ function extractKanjiFromSentence(text) {
   return matches ? [...new Set(matches)] : [];
 }
 
+// ==================== KANJI BANK ====================
+/* The chips under a card double as a bank: tick a character you can read and its
+   furigana stops appearing in every card, not just this one. Two sets are kept -
+   characters, and whole words for readings that do not follow from the
+   characters (know 今 and 日 and you still cannot read 今日). */
+const KB_CHARS_KEY = "knownKanjiChars";
+const KB_WORDS_KEY = "knownKanjiWords";
+const KB_IRREGULAR = ["今日", "明日", "昨日", "一人", "一緒", "美味", "上手", "下手"];
+
+function kbLoadSet(key) {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(key) || "[]");
+    return new Set(Array.isArray(parsed) ? parsed : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function kbSaveSet(key, set) {
+  try {
+    localStorage.setItem(key, JSON.stringify([...set]));
+  } catch {
+    /* private mode, ignore */
+  }
+}
+
+const kbChars = kbLoadSet(KB_CHARS_KEY);
+const kbWords = kbLoadSet(KB_WORDS_KEY);
+
+function kbGroups() {
+  if (!flashJpDiv) return [];
+  return [...flashJpDiv.querySelectorAll("ruby")]
+    .map((rb) => {
+      const base = [...rb.childNodes]
+        .filter((n) => n.nodeType === 3)
+        .map((n) => n.nodeValue)
+        .join("")
+        .trim();
+      const rt = rb.querySelector("rt");
+      return { rb, base, reading: rt ? rt.textContent.trim() : "" };
+    })
+    .filter((g) => g.base);
+}
+
+/** Should this furigana group be hidden because the learner knows it? */
+function kbHides(base) {
+  if (kbWords.has(base)) return true;
+  const chars = [...base];
+  if (!chars.every((c) => kbChars.has(c))) return false;
+  // Several characters, one reading that the characters do not give away.
+  if (chars.length > 1 && KB_IRREGULAR.includes(base)) return false;
+  return true;
+}
+
+function kanjiBankApply() {
+  kbGroups().forEach(({ rb, base }) => {
+    rb.classList.toggle("known", kbHides(base));
+  });
+  document.querySelectorAll("#flashKanjiChips .kb-chip[data-k]").forEach((chip) => {
+    chip.classList.toggle("is-known", kbChars.has(chip.dataset.k));
+  });
+  document.querySelectorAll("#flashKanjiChips .kb-word[data-w]").forEach((chip) => {
+    chip.classList.toggle("is-known", kbWords.has(chip.dataset.w));
+  });
+  const summary = document.getElementById("kbSummary");
+  if (summary) {
+    summary.textContent = kbChars.size
+      ? `${kbChars.size} known`
+      : "none yet";
+  }
+}
+
+function kbSetChar(kanji, known) {
+  if (known) kbChars.add(kanji);
+  else kbChars.delete(kanji);
+  kbSaveSet(KB_CHARS_KEY, kbChars);
+  kanjiBankApply();
+}
+
+function kbSetWord(word, known) {
+  if (known) kbWords.add(word);
+  else kbWords.delete(word);
+  kbSaveSet(KB_WORDS_KEY, kbWords);
+  kanjiBankApply();
+}
+
+/** A list of everything marked, so a kanji from another card can still be undone. */
+function kbOpenSummary() {
+  const existing = document.getElementById("kbSummaryPanel");
+  if (existing) {
+    existing.remove();
+    return;
+  }
+  const panel = document.createElement("div");
+  panel.id = "kbSummaryPanel";
+
+  const head = document.createElement("div");
+  head.className = "kb-sum-head";
+  head.innerHTML = "<strong>Known kanji</strong>";
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "kb-sum-close";
+  close.textContent = "✕";
+  close.onclick = (e) => {
+    e.stopPropagation();
+    panel.remove();
+  };
+  head.appendChild(close);
+  panel.appendChild(head);
+
+  const chars = document.createElement("div");
+  chars.className = "kb-sum-list";
+  if (!kbChars.size) {
+    const empty = document.createElement("span");
+    empty.className = "kb-sum-empty";
+    empty.textContent = "Nothing marked yet — tick a chip below a card.";
+    chars.appendChild(empty);
+  }
+  [...kbChars].forEach((kanji) => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "kb-sum-item";
+    item.title = `Forget ${kanji}`;
+    item.textContent = kanji;
+    item.onclick = () => {
+      kbSetChar(kanji, false);
+      kbRerenderSummary();
+    };
+    chars.appendChild(item);
+  });
+  panel.appendChild(chars);
+
+  if (kbWords.size) {
+    const words = document.createElement("div");
+    words.className = "kb-sum-list";
+    [...kbWords].forEach((word) => {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "kb-sum-item kb-sum-word";
+      item.title = `Forget ${word}`;
+      item.textContent = word;
+      item.onclick = () => {
+        kbSetWord(word, false);
+        kbRerenderSummary();
+      };
+      words.appendChild(item);
+    });
+    panel.appendChild(words);
+  }
+
+  const reset = document.createElement("button");
+  reset.type = "button";
+  reset.className = "kb-sum-reset";
+  reset.textContent = "Forget everything";
+  reset.onclick = () => {
+    if (!confirm("Forget every kanji marked known in flashcards?")) return;
+    kbChars.clear();
+    kbWords.clear();
+    kbSaveSet(KB_CHARS_KEY, kbChars);
+    kbSaveSet(KB_WORDS_KEY, kbWords);
+    kanjiBankApply();
+    panel.remove();
+  };
+  panel.appendChild(reset);
+
+  document.body.appendChild(panel);
+}
+
+function kbRerenderSummary() {
+  const open = document.getElementById("kbSummaryPanel");
+  if (!open) return;
+  open.remove();
+  kbOpenSummary();
+}
+// ==================== END KANJI BANK ====================
+
 // ==================== KANJI CHIPS ====================
 
 function addKanjiChips() {
@@ -98,81 +274,82 @@ function addKanjiChips() {
   const kanjiList = extractKanjiFromSentence(sentence);
 
   const counterP = document.querySelector("#flashcardModal p");
-  if (!counterP) {
-    console.warn("⚠️ Could not find flashcard counter");
-    return;
-  }
+  if (!counterP) return;
 
-  const existingContainer = document.getElementById("flashKanjiChips");
-  if (existingContainer) {
-    existingContainer.remove();
-  }
+  const existing = document.getElementById("flashKanjiChips");
+  if (existing) existing.remove();
 
   if (kanjiList.length === 0) return;
 
   const container = document.createElement("span");
   container.id = "flashKanjiChips";
-  container.style.cssText = `
-        display: inline-flex;
-        gap: 4px;
-        margin-left: 12px;
-        flex-wrap: wrap;
-        align-items: center;
-    `;
 
-  const label = document.createElement("span");
-  label.textContent = "🖌️";
-  label.style.cssText = `
-        font-size: 0.75rem;
-        color: #8a7b6e;
-        margin-right: 2px;
-    `;
+  // The label is the way into the bank: what is marked, and how to undo it.
+  const label = document.createElement("button");
+  label.type = "button";
+  label.id = "kbSummary";
+  label.className = "kb-summary";
+  label.title = "Kanji marked known — click to review or forget them";
+  label.onclick = (e) => {
+    e.stopPropagation();
+    kbOpenSummary();
+  };
   container.appendChild(label);
 
   kanjiList.forEach((kanji) => {
     const chip = document.createElement("span");
-    chip.textContent = kanji;
-    chip.style.cssText = `
-            display: inline-block;
-            padding: 2px 10px;
-            background: #6c8b6b;
-            color: white;
-            border-radius: 40px;
-            cursor: pointer;
-            font-size: 0.85rem;
-            font-weight: 500;
-            transition: all 0.15s ease;
-            font-family: inherit;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        `;
-    chip.onmouseover = () => {
-      chip.style.background = "#5a7a59";
-      chip.style.transform = "translateY(-1px)";
-      chip.style.boxShadow = "0 2px 8px rgba(0,0,0,0.15)";
-    };
-    chip.onmouseout = () => {
-      chip.style.background = "#6c8b6b";
-      chip.style.transform = "translateY(0)";
-      chip.style.boxShadow = "0 1px 3px rgba(0,0,0,0.1)";
-    };
-    chip.onclick = (e) => {
+    chip.className = "kb-chip";
+    chip.dataset.k = kanji;
+    chip.title = `${kanji} — click the dot to mark it known, the kanji for stroke order`;
+
+    const dot = document.createElement("span");
+    dot.className = "kb-dot";
+    dot.onclick = (e) => {
       e.stopPropagation();
-      const unicode = getUnicodeHex(kanji);
+      kbSetChar(kanji, !kbChars.has(kanji));
+    };
+
+    const glyph = document.createElement("span");
+    glyph.className = "kb-glyph";
+    glyph.textContent = kanji;
+    glyph.onclick = (e) => {
+      e.stopPropagation();
       if (typeof showStrokeOrder === "function") {
-        showStrokeOrder(kanji, unicode, "");
-      } else {
-        alert(
-          `✍️ ${kanji}\nUnicode: ${unicode}\n\n(Stroke order viewer loading...)`,
-        );
+        showStrokeOrder(kanji, getUnicodeHex(kanji), "");
       }
     };
+
+    chip.appendChild(dot);
+    chip.appendChild(glyph);
     container.appendChild(chip);
   });
 
+  // Word chips: one per compound on this card, so a reading that the characters
+  // do not give away can be marked as the word it is.
+  const seenWords = new Set();
+  kbGroups()
+    .filter(({ base }) => [...base].length > 1 && !seenWords.has(base))
+    .forEach(({ base, reading }) => {
+      if ([...base].some((c) => !kanjiList.includes(c))) return;
+      seenWords.add(base);
+      const chip = document.createElement("span");
+      chip.className = "kb-word";
+      chip.dataset.w = base;
+      chip.title = `Mark the word ${base}${reading ? ` (${reading})` : ""} as known`;
+      chip.textContent = reading ? `${base} ${reading}` : base;
+      chip.onclick = (e) => {
+        e.stopPropagation();
+        kbSetWord(base, !kbWords.has(base));
+      };
+      container.appendChild(chip);
+    });
+
   counterP.appendChild(container);
+  kanjiBankApply();
 }
 
 // ==================== END KANJI CHIPS ====================
+
 
 function updateFlashcardTitle() {
   const sprintName = sprints[activeSprintIndex].displayName;
