@@ -1,6 +1,6 @@
 // sw.js - Service Worker for N5 Study App
 
-const CACHE_NAME = "n5-study-app-v29";
+const CACHE_NAME = "n5-study-app-v30";
 
 const urlsToCache = [
   // ─── HTML pages ────────────────────────────────────────────

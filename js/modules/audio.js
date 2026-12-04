@@ -36,15 +36,18 @@ function speakText(text, lang = 'ja-JP', rate = 0.85) {
     utterance.pitch = 1.0;
     utterance.volume = 1.0;
     
-    // Try to find a Japanese voice
+    // The learner's choice wins; the lookup below is only what happens when they
+    // have not chosen one, or the one they chose is no longer installed.
     const voices = window.speechSynthesis.getVoices();
-    const japaneseVoice = voices.find(voice => 
-        voice.lang === 'ja-JP' || 
-        voice.lang === 'ja' ||
-        voice.name.includes('Japanese') ||
-        voice.name.includes('Kyoko') ||
-        voice.name.includes('Otoya')
-    );
+    const japaneseVoice =
+        (window.voicePicker && window.voicePicker.selected()) ||
+        voices.find(voice =>
+            voice.lang === 'ja-JP' ||
+            voice.lang === 'ja' ||
+            voice.name.includes('Japanese') ||
+            voice.name.includes('Kyoko') ||
+            voice.name.includes('Otoya')
+        );
     
     if (japaneseVoice) {
         utterance.voice = japaneseVoice;

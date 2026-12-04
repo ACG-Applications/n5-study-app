@@ -188,6 +188,11 @@
     mountPicker();
   }
 
-  window.voicePicker = { refresh, voices: japaneseVoices };
+  window.voicePicker = {
+    refresh,
+    voices: japaneseVoices,
+    /** The voice the learner chose, or null for Automatic. */
+    selected: () => chosen,
+  };
 })();
 // ==================== END VOICE PICKER ====================

@@ -128,7 +128,9 @@ function speakKanaSound(kana) {
         utterance.lang = 'ja-JP';
         utterance.rate = 0.8;
         const voices = window.speechSynthesis.getVoices();
-        const japaneseVoice = voices.find(voice => voice.lang === 'ja-JP');
+        const japaneseVoice =
+            (window.voicePicker && window.voicePicker.selected()) ||
+            voices.find(voice => voice.lang === 'ja-JP');
         if (japaneseVoice) utterance.voice = japaneseVoice;
         window.speechSynthesis.cancel();
         window.speechSynthesis.speak(utterance);
