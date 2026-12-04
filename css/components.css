@@ -1566,3 +1566,179 @@ rt {
    END OF COMPONENTS.CSS - All shared styles are now in one place
    ════════════════════════════════════════════════════════════════
    ================================================================ */
+
+/* ---------- Kanji bank (flashcards, vocab, story, directions) ----------
+   A ticked character loses its furigana in every card, so the bank has to hide
+   ruby without touching the furigana toggle: .hide-furigana already hides every
+   rt, this only removes the ones the learner says they can read. */
+/* components.css forces `display: ruby-text !important` on every rt, so this
+   needs the same weight to win the cascade. Scoped by attribute so every module
+   that opts in with kanjiBank.apply() is covered by one rule. */
+[data-kanji-bank] ruby.known rt,
+#flashJp ruby.known rt {
+  display: none !important;
+}
+
+#flashKanjiChips {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.kb-summary {
+  font: inherit;
+  font-size: 0.75rem;
+  color: #8a7b6e;
+  background: none;
+  border: none;
+  padding: 0 4px 0 0;
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+.kb-summary::before {
+  content: "🖌️ ";
+}
+
+.kb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px 2px 7px;
+  background: #6c8b6b;
+  color: #fff;
+  border-radius: 40px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  transition: background 0.15s ease;
+}
+.kb-chip:hover {
+  background: #5a7a59;
+}
+.kb-chip.is-known {
+  background: #4f6b4e;
+}
+.kb-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.8);
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.kb-chip.is-known .kb-dot {
+  background: #fff;
+}
+.kb-glyph {
+  cursor: pointer;
+}
+
+.kb-word {
+  padding: 2px 10px;
+  border: 1px dashed #6c8b6b;
+  color: #4f6b4e;
+  border-radius: 40px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  background: transparent;
+}
+.kb-word.is-known {
+  background: #6c8b6b;
+  color: #fff;
+  border-style: solid;
+}
+
+#kbSummaryPanel {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(420px, 90vw);
+  max-height: 70vh;
+  overflow: auto;
+  background: #fffdf9;
+  border-radius: 16px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3);
+  padding: 16px 18px;
+  /* Above every modal and helper layer in the app (the highest of those is
+     99999), or the panel opens behind the card you are reading. */
+  z-index: 2147483000;
+}
+
+#kbSummaryBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 16, 12, 0.35);
+  z-index: 2147482999;
+}
+.kb-sum-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 0.95rem;
+}
+.kb-sum-close {
+  border: none;
+  background: none;
+  font-size: 1rem;
+  cursor: pointer;
+  color: #8a7b6e;
+}
+.kb-sum-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.kb-sum-item {
+  font-size: 0.95rem;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid #d9d2c7;
+  background: #fff;
+  cursor: pointer;
+}
+.kb-sum-item:hover {
+  background: #f2ece2;
+}
+.kb-sum-word {
+  font-size: 0.8rem;
+}
+.kb-sum-empty {
+  font-size: 0.85rem;
+  color: #8a7b6e;
+}
+.kb-sum-reset {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: #a4553f;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.kb-sum-sub {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #8a7b6e;
+  margin: 10px 0 6px;
+}
+.kb-sum-item.is-on {
+  background: #6c8b6b;
+  color: #fff;
+  border-color: #6c8b6b;
+}
+.kb-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+}

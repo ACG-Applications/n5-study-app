@@ -21,6 +21,7 @@
          STYLES - Use components.css first, then local overrides
          ============================================================ -->
     <link rel="stylesheet" href="css/components.css" />
+    <link rel="stylesheet" href="css/kanji-stroke.css" />
     <link rel="stylesheet" href="css/variables.css" />
 
     <style>
@@ -955,6 +956,8 @@
     <!-- ============================================================
          JAVASCRIPT - Updated with new button text
          ============================================================ -->
+    <script src="js/utils/kanjiBank.js"></script>
+    <script src="js/modules/kanji-stroke.js"></script>
     <script>
       (function () {
         "use strict";
@@ -1412,6 +1415,13 @@
 
         const japaneseEl = document.getElementById("japaneseText");
         const englishEl = document.getElementById("englishText");
+
+        // Kanji chips under the phrase: dot marks the character known, the
+        // glyph opens stroke order.
+        const kanjiChipsEl = document.createElement("div");
+        kanjiChipsEl.id = "directionsKanjiChips";
+        kanjiChipsEl.className = "kb-chips-row";
+        japaneseEl.parentNode.insertBefore(kanjiChipsEl, japaneseEl.nextSibling);
         const cardNumber = document.getElementById("cardNumber");
         const currentNum = document.getElementById("currentNum");
         const totalNum = document.getElementById("totalNum");
@@ -1578,6 +1588,18 @@
           if (!phrase) return;
 
           japaneseEl.innerHTML = phrase.ruby;
+
+          if (window.kanjiBank) {
+            kanjiChipsEl.innerHTML = "";
+            const kanjiList = [];
+            for (const ch of phrase.jp) {
+              if (/[\u4e00-\u9faf\u3400-\u4dbf]/.test(ch) && !kanjiList.includes(ch)) kanjiList.push(ch);
+            }
+            if (kanjiList.length) {
+              window.kanjiBank.buildChips(kanjiChipsEl, kanjiList, japaneseEl);
+            }
+            window.kanjiBank.apply(japaneseEl);
+          }
           if (!furiganaVisible) {
             japaneseEl.classList.add("no-furigana");
           } else {
