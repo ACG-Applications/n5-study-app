@@ -1742,3 +1742,23 @@ rt {
   gap: 6px;
   margin-top: 10px;
 }
+.voice-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: #6b5f52;
+}
+.voice-picker select {
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid #d9d2c7;
+  background: #fffdf9;
+  color: inherit;
+  max-width: 15rem;
+}
+.voice-picker select:disabled {
+  opacity: 0.55;
+}

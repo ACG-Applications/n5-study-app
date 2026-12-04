@@ -114,15 +114,84 @@ if (directionsBtn) {
   });
 }
 
-// Export/Import Mastered Data - Check if elements exist
+// ─── Export/Import: the learner's whole state ───
+// A backup that leaves the kanji bank behind is not a backup. These are the keys
+// that represent progress; adding a new one here is the only step needed.
+const BACKUP_KEYS = [
+  "n5_mastered",
+  "vocabMastered",
+  "masteredAdjectives",
+  "masteredAdverbs",
+  "masteredGrammar",
+  "masteredKanji",
+  "masteredParticles",
+  "masteredVerbs",
+  "attemptedAdjectives",
+  "attemptedAdverbs",
+  "attemptedGrammar",
+  "attemptedKanji",
+  "attemptedParticles",
+  "attemptedVerbs",
+  "knownKanjiChars",
+  "knownKanjiWords",
+  "n5.voiceURI",
+  "n5.voiceName",
+];
+
+const BACKUP_LABELS = {
+  "n5_mastered": "mastered sentences",
+  vocabMastered: "vocabulary",
+  knownKanjiChars: "kanji marked known",
+  knownKanjiWords: "words marked known",
+  "n5.voiceURI": "chosen voice",
+};
+
+function readStoredValue(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw === null) return null;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return raw; // a plain string, like the voice URI
+    }
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredValue(key, value) {
+  try {
+    localStorage.setItem(key, typeof value === "string" ? value : JSON.stringify(value));
+  } catch {
+    /* storage disabled: nothing to do */
+  }
+}
+
 const exportMasteredBtn = document.getElementById("exportMasteredBtn");
 if (exportMasteredBtn) {
   exportMasteredBtn.onclick = () => {
-    const data = JSON.stringify([...masteredSet]);
-    const blob = new Blob([data], { type: "application/json" });
+    const store = {};
+    BACKUP_KEYS.forEach((key) => {
+      const value = readStoredValue(key);
+      if (value !== null) store[key] = value;
+    });
+    if (typeof masteredSet !== "undefined") store["n5_mastered"] = [...masteredSet];
+
+    const payload = {
+      app: "n5-study-app",
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      store,
+    };
+
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json",
+    });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "n5_mastered_backup.json";
+    const stamp = new Date().toISOString().slice(0, 10);
+    a.download = "n5-progress-" + stamp + ".json";
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -136,19 +205,45 @@ if (importMasteredBtn) {
     input.accept = "application/json";
     input.onchange = (e) => {
       const file = e.target.files[0];
+      if (!file) return;
       const reader = new FileReader();
       reader.onload = (event) => {
+        let data;
         try {
-          const imported = JSON.parse(event.target.result);
-          masteredSet = new Set(imported);
-          saveMastered();
-          updateProgressDisplay();
-          if (typeof updateFlashcardsForSprint === "function")
-            updateFlashcardsForSprint();
-          alert(`Imported ${masteredSet.size} mastered items!`);
-        } catch (err) {
-          alert("Invalid file format");
+          data = JSON.parse(event.target.result);
+        } catch {
+          alert("That file is not valid JSON.");
+          return;
         }
+
+        // Version 1 was a bare array of mastered sentence indexes.
+        const legacy = Array.isArray(data);
+        if (!legacy && data.app && data.app !== "n5-study-app") {
+          if (!confirm("This file was not made by the N5 app. Import it anyway?")) return;
+        }
+
+        const store = legacy ? { "n5_mastered": data } : data.store || {};
+        const keys = Object.keys(store);
+        if (!keys.length) {
+          alert("That file has no progress in it.");
+          return;
+        }
+
+        const described = keys
+          .map((key) => "· " + (BACKUP_LABELS[key] || key))
+          .join("\n");
+        if (
+          !confirm(
+            "Replace your progress with this backup?\n\n" +
+              described +
+              "\n\nAnything saved on this device now will be lost.",
+          )
+        ) {
+          return;
+        }
+
+        keys.forEach((key) => writeStoredValue(key, store[key]));
+        location.reload();
       };
       reader.readAsText(file);
     };
