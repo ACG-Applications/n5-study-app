@@ -102,47 +102,40 @@ function buildVocabFuriganaHTML(word, reading) {
   if (!reading) return word;
 
   const chars = word.split("");
-  let result = "";
+  const isK = (ch) => isKanji(ch);
+  const first = chars.findIndex(isK);
+  if (first < 0) return word; // no kanji: a katakana word needs no annotation
 
-  const kanjiIndices = [];
-  chars.forEach((char, idx) => {
-    if (isKanji(char)) {
-      kanjiIndices.push(idx);
-    }
-  });
+  const last = chars.length - 1 - [...chars].reverse().findIndex(isK);
+  const prefix = chars.slice(0, first).join("");
+  const run = chars.slice(first, last + 1).join("");
+  const suffix = chars.slice(last + 1).join("");
 
-  if (kanjiIndices.length === 0) {
-    return word;
+  const clean = reading.replace(/[（）()]/g, "");
+  const toHira = (text) =>
+    text.replace(/[\u30a1-\u30f6]/g, (ch) =>
+      String.fromCharCode(ch.codePointAt(0) - 0x60),
+    );
+
+  // Kana inside the kanji run (食べ物) leaves no boundary to split the reading
+  // on, so the whole word carries one annotation.
+  if (![...run].every(isK)) {
+    return `<ruby>${word}<rt>${clean}</rt></ruby>`;
   }
 
-  let readingChars = reading.replace(/[（）()]/g, "").split("");
-
-  if (kanjiIndices.length === 1) {
-    const idx = kanjiIndices[0];
-    // Characters after the kanji are okurigana: strip them from the reading so
-    // the ruby shows only the kanji's reading. 食べる -> 食(たべ)べる, not
-    // 食(たべる)べる; 行く -> 行(い)く, not 行(いく)く.
-    const okurigana = word.slice(idx + 1);
-    let kanjiReading = reading;
-    if (okurigana && kanjiReading.endsWith(okurigana)) {
-      kanjiReading = kanjiReading.slice(0, okurigana.length * -1);
-    }
-    if (!kanjiReading) kanjiReading = reading;
-    for (let i = 0; i < chars.length; i++) {
-      if (i === idx) {
-        result += `<ruby>${chars[i]}<rt>${kanjiReading}</rt></ruby>`;
-      } else {
-        result += chars[i];
-      }
-    }
-    return result;
+  // Only the kanji run is annotated. The reading may spell a katakana tail in
+  // hiragana (誕生日プレゼント -> たんじょうびぷれぜんと), so compare in hiragana
+  // and give the tail its katakana back rather than glossing it.
+  let core = clean;
+  if (prefix && toHira(core).startsWith(toHira(prefix))) {
+    core = core.slice(prefix.length);
   }
+  if (suffix && toHira(core).endsWith(toHira(suffix))) {
+    core = core.slice(0, core.length - suffix.length);
+  }
+  if (!core) core = clean;
 
-  // More than one kanji: the reading belongs to the word, not to each character.
-  // Dividing it evenly invents readings - 今日 きょう came out きょ + う, 下手
-  // へた came out へ + た, and 食べ物 たべもの lost a kana between them. One
-  // annotation over the whole word is what a textbook prints and cannot be wrong.
-  return `<ruby>${word}<rt>${reading.replace(/[（）()]/g, "")}</rt></ruby>`;
+  return `${prefix}<ruby>${run}<rt>${core}</rt></ruby>${suffix}`;
 }
 
 // ==================== CORE FUNCTIONS ====================
