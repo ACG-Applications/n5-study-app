@@ -293,6 +293,30 @@ function buildBlockHTML(sprintIndex) {
   return { japaneseHtml, englishHtml: story.storyEn };
 }
 
+/** The container the bank should read for "kanji on this page". */
+function storyBankRoot() {
+  return storyBlockMode ? storyJapaneseBlock : storyContentDiv;
+}
+
+/** A 漢 button beside the furigana toggle: story lines have no chips, so the
+ *  panel is the marking route here. */
+function ensureKanjiBankButton() {
+  if (document.getElementById("storyKanjiBankBtn")) return;
+  const ref = document.getElementById("storyFuriToggleBtn");
+  if (!ref || !ref.parentNode) return;
+  const btn = document.createElement("button");
+  btn.id = "storyKanjiBankBtn";
+  btn.type = "button";
+  btn.className = ref.className;
+  btn.textContent = "漢 Kanji";
+  btn.title = "Kanji marked known — click to review or forget them";
+  btn.onclick = (e) => {
+    e.stopPropagation();
+    if (window.kanjiBank) window.kanjiBank.openPanel(storyBankRoot());
+  };
+  ref.parentNode.insertBefore(btn, ref.nextSibling);
+}
+
 function showStory() {
   ensureWordMeanings();
   stopReading();
@@ -357,6 +381,10 @@ function showStory() {
       }
     });
   }
+
+  // Mark the story's ruby, and offer the 漢 button for marking.
+  if (window.kanjiBank) window.kanjiBank.apply(storyBankRoot());
+  ensureKanjiBankButton();
 }
 
 // Event Listeners
