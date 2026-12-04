@@ -287,6 +287,7 @@ function showVocabCard() {
   const card = vocabDeck[vocabCurrentIndex];
   const wordWithFurigana = buildVocabFuriganaHTML(card.word, card.reading);
   vocabWord.innerHTML = wordWithFurigana;
+  window.kanjiBank.apply(vocabWord);
 
   if (vocabFuriganaHidden) {
     vocabWord.classList.add("hide-furigana");
@@ -361,54 +362,7 @@ function showVocabCard() {
                 align-items: center;
             `;
 
-      const label = document.createElement("span");
-      label.textContent = "🖌️";
-      label.style.cssText = `
-                font-size: 0.75rem;
-                color: #8a7b6e;
-                margin-right: 2px;
-            `;
-      container.appendChild(label);
-
-      kanjiList.forEach((kanji) => {
-        const chip = document.createElement("span");
-        chip.textContent = kanji;
-        chip.style.cssText = `
-                    display: inline-block;
-                    padding: 2px 10px;
-                    background: #6c8b6b;
-                    color: white;
-                    border-radius: 40px;
-                    cursor: pointer;
-                    font-size: 0.85rem;
-                    font-weight: 500;
-                    transition: all 0.15s ease;
-                    font-family: inherit;
-                    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-                `;
-        chip.onmouseover = () => {
-          chip.style.background = "#5a7a59";
-          chip.style.transform = "translateY(-1px)";
-          chip.style.boxShadow = "0 2px 8px rgba(0,0,0,0.15)";
-        };
-        chip.onmouseout = () => {
-          chip.style.background = "#6c8b6b";
-          chip.style.transform = "translateY(0)";
-          chip.style.boxShadow = "0 1px 3px rgba(0,0,0,0.1)";
-        };
-        chip.onclick = (e) => {
-          e.stopPropagation();
-          const unicode = getUnicodeHex(kanji);
-          if (typeof showStrokeOrder === "function") {
-            showStrokeOrder(kanji, unicode, "");
-          } else {
-            alert(
-              `✍️ ${kanji}\nUnicode: ${unicode}\n\n(Stroke order viewer loading...)`,
-            );
-          }
-        };
-        container.appendChild(chip);
-      });
+      window.kanjiBank.buildChips(container, kanjiList, vocabWord);
 
       flexContainer.appendChild(container);
     }

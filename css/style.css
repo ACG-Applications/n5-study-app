@@ -1760,7 +1760,9 @@ button.action-btn {
    ruby without touching the furigana toggle: .hide-furigana already hides every
    rt, this only removes the ones the learner says they can read. */
 /* components.css forces `display: ruby-text !important` on every rt, so this
-   needs the same weight to win the cascade. */
+   needs the same weight to win the cascade. Scoped by attribute so every module
+   that opts in with kanjiBank.apply() is covered by one rule. */
+[data-kanji-bank] ruby.known rt,
 #flashJp ruby.known rt {
   display: none !important;
 }
@@ -1897,4 +1899,17 @@ button.action-btn {
   border: none;
   cursor: pointer;
   text-decoration: underline;
+}
+
+.kb-sum-sub {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #8a7b6e;
+  margin: 10px 0 6px;
+}
+.kb-sum-item.is-on {
+  background: #6c8b6b;
+  color: #fff;
+  border-color: #6c8b6b;
 }
