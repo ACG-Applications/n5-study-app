@@ -138,26 +138,11 @@ function buildVocabFuriganaHTML(word, reading) {
     return result;
   }
 
-  const totalKanji = kanjiIndices.length;
-  const baseLen = Math.floor(readingChars.length / totalKanji);
-  let extra = readingChars.length - baseLen * totalKanji;
-
-  let readingPos = 0;
-  for (let i = 0; i < chars.length; i++) {
-    if (kanjiIndices.includes(i)) {
-      let len = baseLen + (extra > 0 ? 1 : 0);
-      if (extra > 0) extra--;
-      const furigana = readingChars
-        .slice(readingPos, readingPos + len)
-        .join("");
-      result += `<ruby>${chars[i]}<rt>${furigana}</rt></ruby>`;
-      readingPos += len;
-    } else {
-      result += chars[i];
-    }
-  }
-
-  return result;
+  // More than one kanji: the reading belongs to the word, not to each character.
+  // Dividing it evenly invents readings - 今日 きょう came out きょ + う, 下手
+  // へた came out へ + た, and 食べ物 たべもの lost a kana between them. One
+  // annotation over the whole word is what a textbook prints and cannot be wrong.
+  return `<ruby>${word}<rt>${reading.replace(/[（）()]/g, "")}</rt></ruby>`;
 }
 
 // ==================== CORE FUNCTIONS ====================

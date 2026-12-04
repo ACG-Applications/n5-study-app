@@ -54,11 +54,19 @@
   /** Should this group's furigana be hidden? */
   function hides(base) {
     if (words.has(base)) return true;
-    const list = [...base];
-    if (!list.every((c) => chars.has(c))) return false;
+    // Only kanji count: a word can carry kana of its own (食べ物), and those are
+    // not characters anyone marks as known.
+    const kanji = [...base].filter((c) => isKanjiChar(c));
+    if (!kanji.length) return false;
+    if (!kanji.every((c) => chars.has(c))) return false;
     // Several characters, one reading that the characters do not give away.
-    if (list.length > 1 && IRREGULAR.includes(base)) return false;
+    if (kanji.length > 1 && IRREGULAR.some((w) => base.includes(w))) return false;
     return true;
+  }
+
+  function isKanjiChar(ch) {
+    const code = ch.codePointAt(0);
+    return (code >= 0x4e00 && code <= 0x9faf) || (code >= 0x3400 && code <= 0x4dbf);
   }
 
   function mark(root) {
