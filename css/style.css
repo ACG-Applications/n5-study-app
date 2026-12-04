@@ -1851,7 +1851,16 @@ button.action-btn {
   border-radius: 16px;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3);
   padding: 16px 18px;
-  z-index: 4000;
+  /* Above every modal and helper layer in the app (the highest of those is
+     99999), or the panel opens behind the card you are reading. */
+  z-index: 2147483000;
+}
+
+#kbSummaryBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 16, 12, 0.35);
+  z-index: 2147482999;
 }
 .kb-sum-head {
   display: flex;

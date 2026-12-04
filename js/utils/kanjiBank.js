@@ -123,12 +123,24 @@
    * The list of everything marked, plus the kanji of the card you are looking at,
    * so a character can be marked or forgotten without hunting for a card.
    */
+  function closePanel() {
+    const panel = document.getElementById("kbSummaryPanel");
+    const backdrop = document.getElementById("kbSummaryBackdrop");
+    if (panel) panel.remove();
+    if (backdrop) backdrop.remove();
+  }
+
   function openPanel(contextRoot) {
-    const existing = document.getElementById("kbSummaryPanel");
-    if (existing) {
-      existing.remove();
+    if (document.getElementById("kbSummaryPanel")) {
+      closePanel();
       return;
     }
+    closePanel();
+
+    const backdrop = document.createElement("div");
+    backdrop.id = "kbSummaryBackdrop";
+    backdrop.onclick = closePanel;
+    document.body.appendChild(backdrop);
 
     const panel = document.createElement("div");
     panel.id = "kbSummaryPanel";
@@ -142,7 +154,7 @@
     close.textContent = "✕";
     close.onclick = (e) => {
       e.stopPropagation();
-      panel.remove();
+      closePanel();
     };
     head.appendChild(close);
     panel.appendChild(head);
@@ -224,7 +236,7 @@
       saveSet(CHARS_KEY, chars);
       saveSet(WORDS_KEY, words);
       refresh();
-      panel.remove();
+      closePanel();
     };
     panel.appendChild(reset);
 
@@ -234,7 +246,7 @@
   function openPanelRefresh(contextRoot) {
     const open = document.getElementById("kbSummaryPanel");
     if (!open) return;
-    open.remove();
+    closePanel();
     openPanel(contextRoot);
   }
 
