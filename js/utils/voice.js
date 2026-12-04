@@ -78,20 +78,39 @@
     synth.__n5VoiceWrapped = true;
   }
 
+  /**
+   * "Microsoft Sayaka - Japanese (Japan)" is how the browser names a voice, not
+   * how anyone picks one: drop the language qualifier and the vendor, keep the
+   * speaker, and show the vendor only when there is no speaker name (Google).
+   */
+  function prettyName(voice) {
+    let name = (voice.name || "").trim();
+    name = name.replace(/\s*[-–—]\s*(Japanese|日本語).*$/i, "").trim();
+    // Edge spells the same thing inside the name: "Nanami Online (Natural)".
+    name = name.replace(/\s*\(Natural\)$/i, "").replace(/\s+Online\b/gi, "").trim();
+    const vendor = name.match(/^(Microsoft|Apple|Google|Amazon|Chrome OS)\s+(.*)$/i);
+    if (vendor) {
+      const rest = vendor[2].trim();
+      name = /[\u3040-\u30ff\u4e00-\u9faf]/.test(rest) ? vendor[1] : rest;
+    }
+    return voice.localService ? name : name + " (online)";
+  }
+
   function buildPicker(select) {
     const current = read(URI_KEY);
     select.innerHTML = "";
 
     const automatic = document.createElement("option");
     automatic.value = "";
-    automatic.textContent = "Automatic";
+    automatic.textContent = "Auto Voice";
     select.appendChild(automatic);
 
     const voices = japaneseVoices();
     voices.forEach((voice) => {
       const option = document.createElement("option");
       option.value = voice.voiceURI;
-      option.textContent = voice.localService ? voice.name : `${voice.name} (online)`;
+      option.textContent = prettyName(voice);
+      option.title = voice.name;
       select.appendChild(option);
     });
 
