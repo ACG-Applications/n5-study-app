@@ -1754,6 +1754,51 @@ button.action-btn {
     width: 40px;
   }
 }
+/* ---------- Header, tightened ----------
+   The control panel is a single nowrap row, and the search box used to be
+   flex-shrink: 0, so once the sprint, mastered, export/import and voice controls
+   were in it the row ran off the edge and scrolled. Everything here shaves the
+   spacing and lets the search field give ground first. */
+.control-panel {
+  gap: 8px;
+  padding: 10px 14px;
+}
 
+.control-panel .control-group {
+  gap: 5px;
+}
 
+.control-panel .small-btn {
+  padding: 4px 9px;
+}
 
+.control-panel label {
+  font-size: 0.78rem;
+}
+
+.control-panel #sprintSelect {
+  max-width: 12rem;
+}
+
+.control-panel .voice-picker select {
+  max-width: 8.5rem;
+  text-overflow: ellipsis;
+}
+
+.control-panel .global-search-wrapper {
+  flex: 1 1 12rem;
+  min-width: 8rem;
+  margin-left: auto;
+}
+
+.control-panel .global-search-wrapper input {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Below this width the two group labels are the cheapest thing to lose. */
+@media (max-width: 900px) {
+  .control-panel .control-group > label {
+    display: none;
+  }
+}
